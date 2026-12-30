@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Ping Pong 2 Jugadores</title>
   <style>
     body {
@@ -23,17 +23,21 @@
       border-radius: 8px;
       background-color: rgba(15, 23, 42, 0.55);
       max-width: 95vw;
+      max-height: 75vh;
+      touch-action: none;
     }
     p {
       margin: 0;
       font-size: 14px;
+      text-align: center;
+      padding: 0 12px;
     }
   </style>
 </head>
 <body>
   <h1 id="marcador">0 - 0</h1>
   <canvas id="juego" width="760" height="440"></canvas>
-  <p>Jugador 1: <strong>W / S</strong> | Jugador 2: <strong>O / L</strong></p>
+  <p>PC: <strong>W / S</strong> y <strong>O / L</strong> | Celular: desliza tu dedo en cada mitad</p>
 
   <script>
     const canvas = document.getElementById("juego");
@@ -63,10 +67,14 @@
 
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
-    function sonarGolpe(frecuencia = 520) {
+    function desbloquearAudio() {
       if (audioCtx.state === "suspended") {
         audioCtx.resume();
       }
+    }
+
+    function sonarGolpe(frecuencia = 520) {
+      desbloquearAudio();
       const oscilador = audioCtx.createOscillator();
       const volumen = audioCtx.createGain();
 
@@ -84,15 +92,38 @@
     }
 
     window.addEventListener("keydown", (e) => {
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
+      desbloquearAudio();
       teclas[e.key.toLowerCase()] = true;
     });
 
     window.addEventListener("keyup", (e) => {
       teclas[e.key.toLowerCase()] = false;
     });
+
+    function moverConToques(e) {
+      e.preventDefault();
+      desbloquearAudio();
+
+      const rect = canvas.getBoundingClientRect();
+      const escalaX = canvas.width / rect.width;
+      const escalaY = canvas.height / rect.height;
+
+      for (let i = 0; i < e.touches.length; i++) {
+        const toque = e.touches[i];
+        const x = (toque.clientX - rect.left) * escalaX;
+        const y = (toque.clientY - rect.top) * escalaY;
+        const nuevaY = Math.max(0, Math.min(canvas.height - altoPaleta, y - altoPaleta / 2));
+
+        if (x < canvas.width / 2) {
+          izq.y = nuevaY;
+        } else {
+          der.y = nuevaY;
+        }
+      }
+    }
+
+    canvas.addEventListener("touchstart", moverConToques, { passive: false });
+    canvas.addEventListener("touchmove", moverConToques, { passive: false });
 
     function cambiarColorFondo() {
       const indice = Math.floor(Math.random() * coloresFondo.length);
